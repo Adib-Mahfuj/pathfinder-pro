@@ -15,6 +15,9 @@ Draw walls, move start/end points, and watch A*, Dijkstra and BFS find the short
 - Animated search with visited nodes and shortest path
 - Maze generator (Recursive Division) and random walls
 - Adjustable animation speed
+- User accounts with JWT authentication (register, login, persistent session)
+- Save, load and delete your own mazes
+- Run history with per-algorithm statistics
 
 ## Backend Setup
 1. Create a MySQL database:
@@ -51,9 +54,10 @@ Add a `app.jwt.secret` (at least 40 random characters) to `application-local.pro
 | GET | /api/runs | Yes | My latest 50 runs |
 
 ## Getting Started
-
+Start the backend first (see Backend Setup), then:
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
+Open http://localhost:5173
