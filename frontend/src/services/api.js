@@ -16,6 +16,11 @@ export const setUnauthorizedHandler = (fn) => {
   onUnauthorized = fn;
 };
 
+// Sends a harmless request so a sleeping free server starts waking up early
+export const wakeServer = () => {
+  fetch(`${BASE_URL}/health`).catch(() => {});
+};
+
 async function request(path, { method = "GET", body, auth = true } = {}) {
   const headers = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -31,7 +36,9 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Error("Cannot reach the server. Is the backend running?");
+    throw new Error(
+      "Cannot reach the server. If the site was idle, the free server needs about a minute to wake up. Wait a moment and try again.",
+    );
   }
 
   // A saved token was rejected (expired or invalid): log the user out
@@ -56,8 +63,10 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
 }
 
 export const api = {
-  register: (data) => request("/auth/register", { method: "POST", body: data, auth: false }),
-  login: (data) => request("/auth/login", { method: "POST", body: data, auth: false }),
+  register: (data) =>
+    request("/auth/register", { method: "POST", body: data, auth: false }),
+  login: (data) =>
+    request("/auth/login", { method: "POST", body: data, auth: false }),
   me: () => request("/auth/me"),
 
   listMazes: () => request("/mazes"),
