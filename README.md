@@ -1,4 +1,6 @@
-# PathFinder Pro 🧭
+# PathFinder Pro 
+
+**[Live Demo](https://pathfinder-pro-flax.vercel.app/)**
 
 An interactive pathfinding visualizer. Draw walls, generate mazes and watch **A\***, **Dijkstra** and **BFS** search for the shortest path. Log in to save your mazes and keep a history of your runs.
 
