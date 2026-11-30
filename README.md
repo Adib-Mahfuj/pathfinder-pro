@@ -98,6 +98,11 @@ cd frontend
 npm test
 ```
 
+## Author
+**Adib Mahfuj**
+- GitHub: [Adib-Mahfuj](https://github.com/Adib-Mahfuj)
+- LinkedIn: [adibmahfuj](https://www.linkedin.com/in/adibmahfuj)
+
 ## Possible Improvements
 - Weighted nodes, where Dijkstra and BFS finally differ
 - Diagonal movement and more algorithms (Greedy Best-First, Bidirectional BFS)
