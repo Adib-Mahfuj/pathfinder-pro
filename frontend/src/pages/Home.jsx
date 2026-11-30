@@ -12,21 +12,36 @@ import { formatDate } from "../utils/format";
 import { api } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 
-// Available algorithms and their functions
+// Available algorithms: button label, short explanation and the function to run
 const ALGORITHMS = {
-  astar: { label: "A* Search", run: astar },
-  dijkstra: { label: "Dijkstra", run: dijkstra },
-  bfs: { label: "Breadth-First Search", run: bfs },
+  astar: {
+    short: "A*",
+    run: astar,
+    description:
+      "Heads toward the end using a distance estimate, so it usually checks the fewest cells.",
+  },
+  dijkstra: {
+    short: "Dijkstra",
+    run: dijkstra,
+    description:
+      "Always expands the closest unchecked cell. Every step costs 1 here, so it behaves like BFS.",
+  },
+  bfs: {
+    short: "BFS",
+    run: bfs,
+    description:
+      "Spreads out evenly in every direction, one ring at a time, until it reaches the end.",
+  },
 };
 
-// Delay (in ms) between two visited nodes
+// Delay (in ms) between two checked cells
 const SPEEDS = {
-  fast: { label: "Fast", delay: 4 },
-  normal: { label: "Normal", delay: 12 },
   slow: { label: "Slow", delay: 30 },
+  normal: { label: "Normal", delay: 12 },
+  fast: { label: "Fast", delay: 4 },
 };
 
-// Delay (in ms) between two nodes of the final path
+// Delay (in ms) between two cells of the final path
 const PATH_DELAY = 35;
 
 // Delay (in ms) between two walls while a maze is being built
@@ -233,7 +248,7 @@ export default function Home() {
   const saveMaze = async () => {
     const name = mazeName.trim();
     if (!name) {
-      setNotice({ type: "error", text: "Enter a name for the maze first." });
+      setNotice({ type: "error", text: "Enter a name for the board first." });
       return;
     }
     try {
@@ -261,7 +276,7 @@ export default function Home() {
     try {
       const data = await api.getMaze(id);
       if (data.gridRows !== ROWS || data.gridCols !== COLS) {
-        throw new Error("This maze was saved with a different grid size.");
+        throw new Error("This board was saved with a different grid size.");
       }
       clearVisuals();
       setGrid(createGridWithWalls(JSON.parse(data.walls)));
@@ -284,217 +299,257 @@ export default function Home() {
     }
   };
 
-  const btn =
-    "px-4 py-2 rounded disabled:opacity-50 disabled:cursor-not-allowed";
-  const select =
-    "px-3 py-2 rounded bg-slate-800 border border-slate-600 disabled:opacity-50";
-
   return (
-    <div className="p-6">
-      {/* Controls */}
-      <div className="flex flex-wrap items-center gap-3 mb-4">
-        <select
-          value={algorithm}
-          onChange={(e) => setAlgorithm(e.target.value)}
-          disabled={isRunning}
-          className={select}
-        >
-          {Object.entries(ALGORITHMS).map(([key, a]) => (
-            <option key={key} value={key}>
-              {a.label}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={speed}
-          onChange={(e) => setSpeed(e.target.value)}
-          disabled={isRunning}
-          className={select}
-        >
-          {Object.entries(SPEEDS).map(([key, s]) => (
-            <option key={key} value={key}>
-              Speed: {s.label}
-            </option>
-          ))}
-        </select>
-
-        <button
-          onClick={visualize}
-          disabled={isRunning}
-          className={`${btn} bg-blue-600 hover:bg-blue-500 font-semibold`}
-        >
-          {isRunning ? "Running..." : "Visualize"}
-        </button>
-
-        <button
-          onClick={clearVisuals}
-          disabled={isRunning || !hasVisuals}
-          className={`${btn} bg-slate-700 hover:bg-slate-600`}
-        >
-          Clear Path
-        </button>
-        <button
-          onClick={clearWalls}
-          disabled={isRunning}
-          className={`${btn} bg-slate-700 hover:bg-slate-600`}
-        >
-          Clear Walls
-        </button>
-        <button
-          onClick={resetAll}
-          disabled={isRunning}
-          className={`${btn} bg-slate-700 hover:bg-slate-600`}
-        >
-          Reset
-        </button>
-        <button
-          onClick={() => generateMaze("maze")}
-          disabled={isRunning}
-          className={`${btn} bg-purple-600 hover:bg-purple-500`}
-        >
-          Generate Maze
-        </button>
-        <button
-          onClick={() => generateMaze("random")}
-          disabled={isRunning}
-          className={`${btn} bg-purple-600 hover:bg-purple-500`}
-        >
-          Random Walls
-        </button>
-      </div>
-
-      {/* Legend */}
-      <div className="flex flex-wrap items-center gap-4 mb-4 text-sm text-slate-300">
-        <span className="flex items-center gap-1">
-          <span className="w-4 h-4 bg-green-500 inline-block" /> Start
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="w-4 h-4 bg-red-500 inline-block" /> End
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="w-4 h-4 bg-slate-300 inline-block" /> Wall
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="w-4 h-4 bg-cyan-500 inline-block" /> Visited
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="w-4 h-4 bg-yellow-400 inline-block" /> Shortest path
-        </span>
-      </div>
-
-      <div className="overflow-x-auto">
-        <Grid
-          grid={grid}
-          start={start}
-          end={end}
-          visited={visited}
-          pathSet={pathSet}
-          onMouseDown={handleMouseDown}
-          onMouseEnter={handleMouseEnter}
-          onMouseUp={handleMouseUp}
-        />
-      </div>
-
-      {/* Result */}
-      <div className="mt-4 h-6 text-sm">
-        {result && result.pathLength > 0 && (
-          <span className="text-slate-200">
-            Visited: <b>{result.visitedCount}</b> nodes &nbsp;|&nbsp; Path:{" "}
-            <b>{result.pathLength}</b> nodes
-          </span>
-        )}
-        {result && result.pathLength === 0 && (
-          <span className="text-red-400">
-            No path found. Visited {result.visitedCount} nodes.
-          </span>
-        )}
-        {!result && (
-          <span className="text-slate-400">
-            Click and drag to draw walls. Drag the green and red nodes to move
-            them.
-          </span>
-        )}
-      </div>
-
-      {/* Saved mazes */}
-      <section className="mt-6 max-w-3xl">
-        <h2 className="text-lg font-semibold mb-2">Saved Mazes</h2>
-
-        {!user ? (
-          <p className="text-sm text-slate-400">
-            <Link to="/login" className="text-blue-400 underline">
-              Log in
-            </Link>{" "}
-            to save your mazes and keep a history of your runs.
-          </p>
-        ) : (
-          <>
-            <div className="flex flex-wrap gap-2 mb-3">
-              <input
-                value={mazeName}
-                onChange={(e) => setMazeName(e.target.value)}
-                maxLength={100}
-                placeholder="Maze name"
-                className="px-3 py-2 rounded bg-slate-800 border border-slate-600"
-              />
+    <main className="mx-auto max-w-[1360px] px-6 py-6">
+      {/* Search controls: the main job of the page */}
+      <section aria-label="Search controls">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="segmented" role="group" aria-label="Algorithm">
+            {Object.entries(ALGORITHMS).map(([key, a]) => (
               <button
-                onClick={saveMaze}
+                key={key}
+                type="button"
+                aria-pressed={algorithm === key}
                 disabled={isRunning}
-                className={`${btn} bg-green-600 hover:bg-green-500`}
+                onClick={() => setAlgorithm(key)}
               >
-                Save Current Maze
+                {a.short}
               </button>
-            </div>
+            ))}
+          </div>
 
-            {notice && (
-              <p
-                className={`mb-3 text-sm ${
-                  notice.type === "error" ? "text-red-400" : "text-green-400"
-                }`}
+          <div className="segmented" role="group" aria-label="Animation speed">
+            {Object.entries(SPEEDS).map(([key, s]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={speed === key}
+                disabled={isRunning}
+                onClick={() => setSpeed(key)}
               >
-                {notice.text}
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={visualize}
+            disabled={isRunning}
+            className="btn btn-primary px-6"
+          >
+            {isRunning ? "Searching…" : "Visualize"}
+          </button>
+        </div>
+
+        <p className="mt-3 max-w-prose text-sm text-muted">
+          {ALGORITHMS[algorithm].description}
+        </p>
+      </section>
+
+      <div className="mt-6 flex flex-col gap-8 xl:flex-row xl:gap-6">
+        {/* Board */}
+        <section className="min-w-0" aria-label="Board">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => generateMaze("maze")}
+              disabled={isRunning}
+              className="btn"
+            >
+              Generate maze
+            </button>
+            <button
+              onClick={() => generateMaze("random")}
+              disabled={isRunning}
+              className="btn"
+            >
+              Random walls
+            </button>
+            <span
+              className="mx-1 hidden h-5 w-px bg-line-strong sm:block"
+              aria-hidden="true"
+            />
+            <button
+              onClick={clearVisuals}
+              disabled={isRunning || !hasVisuals}
+              className="btn btn-quiet"
+            >
+              Clear path
+            </button>
+            <button
+              onClick={clearWalls}
+              disabled={isRunning}
+              className="btn btn-quiet"
+            >
+              Clear walls
+            </button>
+            <button
+              onClick={resetAll}
+              disabled={isRunning}
+              className="btn btn-quiet"
+            >
+              Reset
+            </button>
+          </div>
+
+          <div className="overflow-x-auto pb-1">
+            <Grid
+              grid={grid}
+              start={start}
+              end={end}
+              visited={visited}
+              pathSet={pathSet}
+              onMouseDown={handleMouseDown}
+              onMouseEnter={handleMouseEnter}
+              onMouseUp={handleMouseUp}
+            />
+          </div>
+
+          <ul className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+            <li className="flex items-center gap-2">
+              <span className="block h-3.5 w-3.5 rounded-full bg-marker-start" />
+              Start
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="block h-3.5 w-3.5 rounded-full border-[3px] border-marker-end" />
+              End
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="block h-3.5 w-3.5 bg-ink" />
+              Wall
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="block h-3.5 w-3.5 border border-line-strong bg-visited" />
+              Checked
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="block h-3.5 w-3.5 bg-path" />
+              Shortest path
+            </li>
+          </ul>
+          <p className="mt-2 text-sm text-muted">
+            Drag on the board to draw or erase walls. Drag the start and end
+            markers to move them.
+          </p>
+        </section>
+
+        {/* Right rail: result and saved boards, separated by lines instead of cards */}
+        <aside className="w-full border-t border-line pt-6 xl:w-[17rem] xl:shrink-0 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0">
+          <section aria-live="polite">
+            <h2 className="font-display text-lg font-semibold">This run</h2>
+
+            {result && result.pathLength > 0 && (
+              <dl className="mt-3 space-y-2 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Cells checked</dt>
+                  <dd className="font-semibold tabular-nums">{result.visitedCount}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Cells on path</dt>
+                  <dd className="font-semibold tabular-nums">{result.pathLength}</dd>
+                </div>
+              </dl>
+            )}
+            {result && result.pathLength === 0 && (
+              <p className="mt-3 text-sm text-danger">
+                No path found after checking {result.visitedCount} cells. The end
+                is blocked. Remove a wall and run again.
               </p>
             )}
-
-            {savedMazes.length === 0 ? (
-              <p className="text-sm text-slate-400">No saved mazes yet.</p>
-            ) : (
-              <ul className="divide-y divide-slate-700 border border-slate-700 rounded">
-                {savedMazes.map((m) => (
-                  <li
-                    key={m.id}
-                    className="flex items-center justify-between gap-3 px-3 py-2"
-                  >
-                    <div>
-                      <p className="font-medium">{m.name}</p>
-                      <p className="text-xs text-slate-400">
-                        {formatDate(m.createdAt)}
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => loadMaze(m.id)}
-                        disabled={isRunning}
-                        className={`${btn} py-1 bg-slate-700 hover:bg-slate-600`}
-                      >
-                        Load
-                      </button>
-                      <button
-                        onClick={() => deleteMaze(m)}
-                        disabled={isRunning}
-                        className={`${btn} py-1 bg-red-700 hover:bg-red-600`}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+            {!result && (
+              <p className="mt-3 text-sm text-muted">
+                {isRunning
+                  ? "Searching…"
+                  : "Press Visualize to see how many cells the search checks."}
+              </p>
             )}
-          </>
-        )}
-      </section>
-    </div>
+          </section>
+
+          <section className="mt-8 border-t border-line pt-6">
+            <h2 className="font-display text-lg font-semibold">Saved boards</h2>
+
+            {!user ? (
+              <p className="mt-3 text-sm text-muted">
+                <Link
+                  to="/login"
+                  className="font-semibold text-accent underline underline-offset-2"
+                >
+                  Log in
+                </Link>{" "}
+                to save boards and keep a history of your runs.
+              </p>
+            ) : (
+              <>
+                <div className="mt-3 space-y-2">
+                  <input
+                    value={mazeName}
+                    onChange={(e) => setMazeName(e.target.value)}
+                    maxLength={100}
+                    placeholder="Board name"
+                    aria-label="Board name"
+                    className="field"
+                  />
+                  <button
+                    onClick={saveMaze}
+                    disabled={isRunning}
+                    className="btn w-full"
+                  >
+                    Save this board
+                  </button>
+                </div>
+
+                {notice && (
+                  <p
+                    role="status"
+                    className={`mt-3 text-sm ${
+                      notice.type === "error" ? "text-danger" : "text-success"
+                    }`}
+                  >
+                    {notice.text}
+                  </p>
+                )}
+
+                {savedMazes.length === 0 ? (
+                  <p className="mt-3 text-sm text-muted">
+                    No saved boards yet. Draw walls, name the board and save it.
+                  </p>
+                ) : (
+                  <ul className="mt-3 divide-y divide-line border-t border-line">
+                    {savedMazes.map((m) => (
+                      <li
+                        key={m.id}
+                        className="flex items-center justify-between gap-2 py-3"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium">{m.name}</p>
+                          <p className="text-xs text-muted">
+                            {formatDate(m.createdAt)}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 gap-1">
+                          <button
+                            onClick={() => loadMaze(m.id)}
+                            disabled={isRunning}
+                            className="btn btn-sm"
+                          >
+                            Load
+                          </button>
+                          <button
+                            onClick={() => deleteMaze(m)}
+                            disabled={isRunning}
+                            className="btn btn-sm btn-danger-quiet"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+          </section>
+        </aside>
+      </div>
+    </main>
   );
 }

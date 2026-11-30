@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../services/api";
 import { formatDate } from "../utils/format";
 
@@ -21,7 +22,7 @@ export default function History() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Number of runs and average visited nodes for each algorithm
+  // Number of runs and average checked cells for each algorithm
   const stats = useMemo(() => {
     const byAlgorithm = {};
     runs.forEach((r) => {
@@ -36,68 +37,96 @@ export default function History() {
     }));
   }, [runs]);
 
-  return (
-    <div className="p-6 max-w-4xl">
-      <h1 className="text-2xl font-bold mb-4">Run History</h1>
+  // The longest bar is the algorithm that checked the most cells on average
+  const maxAvg = Math.max(...stats.map((s) => s.avgVisited), 1);
 
-      {loading && <p className="text-slate-400">Loading...</p>}
-      {error && <p className="text-red-400">{error}</p>}
+  return (
+    <main className="mx-auto max-w-4xl px-6 py-8">
+      <h1 className="font-display text-3xl font-bold tracking-tight">Run history</h1>
+
+      {loading && <p className="mt-6 text-muted">Loading…</p>}
+      {error && (
+        <p role="alert" className="mt-6 text-danger">
+          {error}
+        </p>
+      )}
 
       {!loading && !error && runs.length === 0 && (
-        <p className="text-slate-400">
-          No runs yet. Go to the Visualizer and press Visualize, results are saved here
-          automatically.
+        <p className="mt-6 text-muted">
+          No runs yet. Press Visualize on the{" "}
+          <Link to="/" className="font-semibold text-accent underline underline-offset-2">
+            board
+          </Link>{" "}
+          and every run is saved here.
         </p>
       )}
 
       {stats.length > 0 && (
-        <div className="flex flex-wrap gap-3 mb-6">
-          {stats.map((s) => (
-            <div
-              key={s.key}
-              className="px-4 py-3 rounded bg-slate-800 border border-slate-700"
-            >
-              <p className="font-semibold">{LABELS[s.key] ?? s.key}</p>
-              <p className="text-sm text-slate-400">
-                {s.runs} runs · avg {s.avgVisited} visited nodes
-              </p>
-            </div>
-          ))}
-        </div>
+        <section className="mt-8">
+          <h2 className="font-display text-lg font-semibold">Average cells checked</h2>
+          <p className="mt-1 text-sm text-muted">
+            A shorter bar means less searching. Runs on different boards are not
+            directly comparable.
+          </p>
+          <ul className="mt-4 space-y-3">
+            {stats.map((s) => (
+              <li
+                key={s.key}
+                className="grid grid-cols-[8rem_1fr] items-center gap-x-4 gap-y-1 text-sm sm:grid-cols-[10rem_1fr_9rem]"
+              >
+                <span className="font-medium">{LABELS[s.key] ?? s.key}</span>
+                <div className="h-2.5 rounded-full bg-line">
+                  <div
+                    className="h-full rounded-full bg-accent"
+                    style={{ width: `${(s.avgVisited / maxAvg) * 100}%` }}
+                  />
+                </div>
+                <span className="col-span-2 text-muted tabular-nums sm:col-span-1">
+                  {s.avgVisited} avg · {s.runs} {s.runs === 1 ? "run" : "runs"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {runs.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left border border-slate-700">
-            <thead className="bg-slate-800 text-slate-300">
-              <tr>
-                <th className="px-3 py-2">Date</th>
-                <th className="px-3 py-2">Algorithm</th>
-                <th className="px-3 py-2">Visited</th>
-                <th className="px-3 py-2">Path</th>
-                <th className="px-3 py-2">Walls</th>
-              </tr>
-            </thead>
-            <tbody>
-              {runs.map((r) => (
-                <tr key={r.id} className="border-t border-slate-700">
-                  <td className="px-3 py-2">{formatDate(r.createdAt)}</td>
-                  <td className="px-3 py-2">{LABELS[r.algorithm] ?? r.algorithm}</td>
-                  <td className="px-3 py-2">{r.visitedCount}</td>
-                  <td className="px-3 py-2">
-                    {r.pathLength > 0 ? (
-                      r.pathLength
-                    ) : (
-                      <span className="text-red-400">No path</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2">{r.wallCount}</td>
+        <section className="mt-10">
+          <h2 className="font-display text-lg font-semibold">Latest runs</h2>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-muted">
+                <tr>
+                  <th className="py-2 pr-4 font-medium">Date</th>
+                  <th className="py-2 pr-4 font-medium">Algorithm</th>
+                  <th className="py-2 pr-4 font-medium">Checked</th>
+                  <th className="py-2 pr-4 font-medium">Path</th>
+                  <th className="py-2 font-medium">Walls</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {runs.map((r) => (
+                  <tr key={r.id} className="border-t border-line">
+                    <td className="py-2.5 pr-4 text-muted">{formatDate(r.createdAt)}</td>
+                    <td className="py-2.5 pr-4 font-medium">
+                      {LABELS[r.algorithm] ?? r.algorithm}
+                    </td>
+                    <td className="py-2.5 pr-4 tabular-nums">{r.visitedCount}</td>
+                    <td className="py-2.5 pr-4 tabular-nums">
+                      {r.pathLength > 0 ? (
+                        r.pathLength
+                      ) : (
+                        <span className="text-danger">No path</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 tabular-nums">{r.wallCount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
-    </div>
+    </main>
   );
 }

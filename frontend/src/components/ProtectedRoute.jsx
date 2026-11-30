@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 export default function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
 
-  if (loading) return <p className="p-6 text-slate-400">Loading...</p>;
+  if (loading) return <p className="p-6 text-muted">Loading…</p>;
   if (!user) return <Navigate to="/login" replace />;
   return children;
 }

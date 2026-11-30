@@ -9,23 +9,28 @@ export default function Node({
   onMouseDown,
   onMouseEnter,
 }) {
-  // Pick colors based on the node type (higher entries win)
-  let style = "bg-slate-800 border-slate-700";
-  if (isStart) style = "bg-green-500 border-green-600";
-  else if (isEnd) style = "bg-red-500 border-red-600";
-  else if (isWall) style = "bg-slate-300 border-slate-300";
-  else if (isPath) style = "bg-yellow-400 border-yellow-500 animate-path";
-  else if (isVisited) style = "bg-cyan-500 border-cyan-600 animate-visited";
+  // Pick the look of the cell. Start and end are markers on an empty cell.
+  let style = "bg-surface hover:bg-accent-soft";
+  if (isStart || isEnd) style = "bg-surface cursor-grab";
+  else if (isWall) style = "bg-ink animate-wall";
+  else if (isPath) style = "bg-path animate-path";
+  else if (isVisited) style = "bg-visited animate-visited";
 
   return (
     <div
-      className={`w-6 h-6 border ${style}`}
+      className={`flex h-[22px] w-[22px] items-center justify-center ${style}`}
       onMouseDown={(e) => {
         // Prevent the browser's native text/drag selection
         e.preventDefault();
         onMouseDown(row, col);
       }}
       onMouseEnter={() => onMouseEnter(row, col)}
-    />
+    >
+      {/* Start is a filled dot, end is a ring: different shapes, not only colors */}
+      {isStart && <span className="block h-3.5 w-3.5 rounded-full bg-marker-start" />}
+      {isEnd && (
+        <span className="block h-4 w-4 rounded-full border-[3px] border-marker-end" />
+      )}
+    </div>
   );
 }

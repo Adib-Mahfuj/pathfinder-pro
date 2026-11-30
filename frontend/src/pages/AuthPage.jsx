@@ -29,68 +29,99 @@ export default function AuthPage({ mode }) {
     }
   };
 
-  const input =
-    "w-full px-3 py-2 rounded bg-slate-800 border border-slate-600 focus:outline-none focus:border-blue-500";
+  const label = "mb-1.5 block text-sm font-semibold";
 
   return (
-    <div className="flex justify-center p-6">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm mt-10 p-6 rounded-lg bg-slate-800/60 border border-slate-700 space-y-4"
-      >
-        <h1 className="text-2xl font-bold">
-          {isLogin ? "Welcome back" : "Create your account"}
-        </h1>
+    <main className="mx-auto w-full max-w-md px-6 py-14">
+      <h1 className="font-display text-3xl font-bold tracking-tight">
+        {isLogin ? "Welcome back" : "Create your account"}
+      </h1>
+      <p className="mt-2 text-muted">
+        {isLogin
+          ? "Log in to open your saved boards and run history."
+          : "Save your boards and keep a history of every run."}
+      </p>
 
+      <form onSubmit={handleSubmit} className="mt-8 space-y-5">
         {!isLogin && (
+          <div>
+            <label htmlFor="name" className={label}>
+              Name
+            </label>
+            <input
+              id="name"
+              name="name"
+              autoComplete="name"
+              className="field"
+              value={form.name}
+              onChange={update("name")}
+              maxLength={100}
+              required
+            />
+          </div>
+        )}
+
+        <div>
+          <label htmlFor="email" className={label}>
+            Email
+          </label>
           <input
-            className={input}
-            placeholder="Name"
-            value={form.name}
-            onChange={update("name")}
-            maxLength={100}
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            className="field"
+            value={form.email}
+            onChange={update("email")}
             required
           />
-        )}
-        <input
-          className={input}
-          type="email"
-          placeholder="Email"
-          value={form.email}
-          onChange={update("email")}
-          required
-        />
-        <input
-          className={input}
-          type="password"
-          placeholder={isLogin ? "Password" : "Password (min 8 characters)"}
-          value={form.password}
-          onChange={update("password")}
-          minLength={isLogin ? undefined : 8}
-          maxLength={72}
-          required
-        />
+        </div>
 
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        <div>
+          <label htmlFor="password" className={label}>
+            Password
+          </label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete={isLogin ? "current-password" : "new-password"}
+            className="field"
+            value={form.password}
+            onChange={update("password")}
+            minLength={isLogin ? undefined : 8}
+            maxLength={72}
+            required
+          />
+          {!isLogin && (
+            <p className="mt-1.5 text-sm text-muted">Use at least 8 characters.</p>
+          )}
+        </div>
+
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
 
         <button
           type="submit"
           disabled={busy}
-          className="w-full px-4 py-2 rounded bg-blue-600 hover:bg-blue-500 font-semibold disabled:opacity-50"
+          className="btn btn-primary h-11 w-full"
         >
-          {busy ? "Please wait..." : isLogin ? "Log in" : "Sign up"}
+          {busy ? "Please wait…" : isLogin ? "Log in" : "Sign up"}
         </button>
-
-        <p className="text-sm text-slate-400">
-          {isLogin ? "No account yet? " : "Already have an account? "}
-          <Link
-            to={isLogin ? "/register" : "/login"}
-            className="text-blue-400 underline"
-          >
-            {isLogin ? "Sign up" : "Log in"}
-          </Link>
-        </p>
       </form>
-    </div>
+
+      <p className="mt-6 text-sm text-muted">
+        {isLogin ? "New here? " : "Already have an account? "}
+        <Link
+          to={isLogin ? "/register" : "/login"}
+          className="font-semibold text-accent underline underline-offset-2"
+        >
+          {isLogin ? "Sign up" : "Log in"}
+        </Link>
+      </p>
+    </main>
   );
 }

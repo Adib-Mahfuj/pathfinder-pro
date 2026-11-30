@@ -1,29 +1,206 @@
 @import "tailwindcss";
 
-/* Visited node: grows from a small circle into a full square */
+/* Design tokens. "static" makes Tailwind output every variable,
+   so the keyframes below can use them too. Change colors here. */
+@theme static {
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Figtree", ui-sans-serif, system-ui, sans-serif;
+
+  --color-page: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-ink: #14213d;
+  --color-muted: #5b6578;
+  --color-line: #e1e6ee;
+  --color-line-strong: #c9d1de;
+
+  --color-accent: #2f5bff;
+  --color-accent-strong: #2147db;
+  --color-accent-soft: #e8eeff;
+
+  --color-visited: #cfdcff;
+  --color-path: #ffb020;
+  --color-marker-start: #12a57a;
+  --color-marker-end: #e5384f;
+
+  --color-success: #0b7a59;
+  --color-danger: #c62f45;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Visible keyboard focus on every control */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Components ---------- */
+@layer components {
+  /* Buttons: .btn is the base, the others change its look.
+     The order matters: later rules win when specificity is equal. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.5rem;
+    padding: 0 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-sm {
+    height: 2rem;
+    padding: 0 0.75rem;
+  }
+  .btn-primary {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-accent-strong);
+    border-color: var(--color-accent-strong);
+  }
+  .btn-ink {
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+    color: #fff;
+  }
+  .btn-ink:hover:not(:disabled) {
+    background: #0b1530;
+    border-color: #0b1530;
+  }
+  .btn-quiet {
+    background: transparent;
+    border-color: transparent;
+    color: var(--color-muted);
+  }
+  .btn-quiet:hover:not(:disabled) {
+    background: var(--color-line);
+    border-color: transparent;
+    color: var(--color-ink);
+  }
+  .btn-danger-quiet {
+    background: transparent;
+    border-color: transparent;
+    color: var(--color-danger);
+  }
+  .btn-danger-quiet:hover:not(:disabled) {
+    background: #fdecef;
+    border-color: transparent;
+  }
+
+  /* Segmented control: a group of options where exactly one is selected */
+  .segmented {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 0.625rem;
+    background: var(--color-line);
+  }
+  .segmented button {
+    height: 2rem;
+    padding: 0 0.875rem;
+    border: 0;
+    border-radius: 0.45rem;
+    background: transparent;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .segmented button:hover:not(:disabled) {
+    color: var(--color-ink);
+  }
+  .segmented button[aria-pressed="true"] {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: 0 0 0 1px var(--color-line-strong);
+  }
+  .segmented button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Text input */
+  .field {
+    width: 100%;
+    height: 2.5rem;
+    padding: 0 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-size: 0.9375rem;
+  }
+  .field::placeholder {
+    color: #7b8597;
+  }
+  .field:focus-visible {
+    outline-offset: 0;
+    border-color: var(--color-accent);
+  }
+}
+
+/* ---------- Board animations ---------- */
+/* Checked cell: grows from a small blue dot into a pale square */
 @keyframes visitedPop {
   0% {
     transform: scale(0.3);
-    background-color: rgb(99 102 241);
+    background-color: var(--color-accent);
     border-radius: 50%;
   }
-  50% {
-    background-color: rgb(14 165 233);
+  60% {
+    background-color: #9db6ff;
   }
   100% {
     transform: scale(1);
-    background-color: rgb(6 182 212);
+    background-color: var(--color-visited);
     border-radius: 0;
   }
 }
 
-/* Shortest path node: pops out slightly, then settles */
+/* Shortest path cell: pops out slightly, then settles */
 @keyframes pathPop {
   0% {
     transform: scale(0.6);
   }
   50% {
-    transform: scale(1.25);
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Wall: a quick pop when it is drawn */
+@keyframes wallPop {
+  0% {
+    transform: scale(0.6);
   }
   100% {
     transform: scale(1);
@@ -33,7 +210,18 @@
 .animate-visited {
   animation: visitedPop 0.5s ease-out forwards;
 }
-
 .animate-path {
   animation: pathPop 0.4s ease-out forwards;
+}
+.animate-wall {
+  animation: wallPop 0.12s ease-out;
+}
+
+/* Respect the "reduce motion" setting of the operating system */
+@media (prefers-reduced-motion: reduce) {
+  .animate-visited,
+  .animate-path,
+  .animate-wall {
+    animation: none;
+  }
 }
